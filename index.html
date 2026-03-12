@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>品类月度销售分析</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+
+<body>
+  <div id="app">
+    <!-- 沉浸式背景光效 -->
+    <div id="bg-glow-container" class="bg-glow-container">
+      <div class="glow-orb orb-1"></div>
+      <div class="glow-orb orb-2"></div>
+      <div class="glow-orb orb-3"></div>
+    </div>
+
+    <!-- 顶部标题栏 -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="logo-icon">✨</div>
+        <h1>品类月度销售分析</h1>
+      </div>
+      <div class="header-right">
+        <div class="file-upload-wrapper">
+          <label for="file-input" class="btn-primary glass-btn">
+            <span>📂 上传数据</span>
+            <input type="file" id="file-input" accept=".csv, .xlsx, .xls" style="display: none;">
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主页入口 / 加载蒙层 -->
+    <div id="loading-overlay" class="loading-overlay">
+      <div class="hero-section">
+        <div class="hero-content" id="upload-guide">
+          <div class="hero-badge">AI-DRIVEN ANALYTICS</div>
+          <h1 class="hero-title">品类销售深度洞察</h1>
+          <p class="hero-subtitle">上传您的业务数据，即刻开启多维度的趋势分析与对比决策分析</p>
+
+          <div id="drop-zone" class="upload-card-wrapper">
+            <div class="upload-card">
+              <div class="upload-icon-animated">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+                </svg>
+              </div>
+              <h3>点击或拖拽文件至此处</h3>
+              <p>支持 CSV, XLSX 格式文件 (Max 500MB)</p>
+              <button id="btn-start-upload" class="btn-primary hero-btn">浏览本地文件</button>
+            </div>
+            <!-- 玻璃拟态装饰层 -->
+            <div class="card-glass-extra"></div>
+          </div>
+
+          <div class="hero-features">
+            <div class="feat-item"><span>📈</span> 趋势追踪</div>
+            <div class="feat-item"><span>⚖️</span> 月度对比</div>
+            <div class="feat-item"><span>🔍</span> 细分下钻</div>
+          </div>
+        </div>
+
+        <!-- 处理状态 -->
+        <div id="processing-status" class="status-card hidden">
+          <div class="loading-spinner-refined">
+            <div class="spinner-core"></div>
+            <div class="spinner-ring"></div>
+          </div>
+          <p class="status-text">正在深度解析数据结构...</p>
+          <p class="status-sub" id="loading-progress">正在准备环境</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 筛选栏 -->
+    <div class="filter-bar">
+      <div class="filter-group">
+        <label>区域</label>
+        <div id="filter-region-container" class="multi-select-container"></div>
+      </div>
+      <div class="filter-group" id="filter-div-group">
+        <label>Division</label>
+        <div id="filter-division-container" class="multi-select-container"></div>
+      </div>
+      <div class="filter-group" id="filter-cat-group">
+        <label>品类</label>
+        <div id="filter-category-container" class="multi-select-container"></div>
+      </div>
+      <div class="filter-group" id="filter-grp-group">
+        <label>中类</label>
+        <div id="filter-group-container" class="multi-select-container"></div>
+      </div>
+      <div class="filter-group" id="filter-sub-group">
+        <label>小类</label>
+        <div id="filter-subgroup-container" class="multi-select-container"></div>
+      </div>
+      <div class="filter-actions">
+        <button id="btn-clear-filter" class="btn-secondary">清除筛选</button>
+      </div>
+      <div class="record-count" id="record-count">当前：整体 | 共 0 条记录</div>
+    </div>
+
+    <!-- 品类分析面板 -->
+    <div id="panel-category" class="panel active">
+      <!-- 面包屑 -->
+      <div class="breadcrumb-bar">
+        <span class="breadcrumb-label">维度</span>
+        <div id="breadcrumb" class="breadcrumb"></div>
+      </div>
+
+      <!-- 趋势图 -->
+      <div class="chart-section">
+        <div class="section-header">
+          <h2>📈 销售趋势分析</h2>
+          <div class="chart-legend" id="chart-legend"></div>
+        </div>
+        <div id="trend-chart" class="chart-container"></div>
+        <div id="sub-chart" class="chart-container-small"></div>
+      </div>
+
+      <!-- 数据明细 -->
+      <div class="table-section">
+        <div class="section-header">
+          <h2>数据详情</h2>
+          <div class="table-metric-tabs">
+            <button class="metric-tab active" data-metric="ssd2">店日均销售额</button>
+            <button class="metric-tab" data-metric="unit_price">件单价</button>
+            <button class="metric-tab" data-metric="daily_qty">店日均件数</button>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table id="category-table" class="data-table">
+            <thead id="category-thead"></thead>
+            <tbody id="category-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 产品分析面板 -->
+    <div id="panel-product" class="panel active">
+      <!-- 产品筛选 -->
+      <div class="product-filter-bar">
+        <div class="filter-group">
+          <label>搜索产品</label>
+          <input type="text" id="product-search" placeholder="输入产品名称或编码..." class="search-input" />
+        </div>
+        <div class="product-sort">
+          <label>排序</label>
+          <select id="product-sort">
+            <option value="sales_desc">销售额降序</option>
+            <option value="sales_asc">销售额升序</option>
+            <option value="name_asc">名称升序</option>
+          </select>
+        </div>
+        <div class="compare-bar" id="compare-bar">
+          <label>月份对比</label>
+          <div class="compare-controls">
+            <select id="compare-month-a">
+              <option value="">月份A</option>
+            </select>
+            <span class="compare-vs">VS</span>
+            <select id="compare-month-b">
+              <option value="">月份B</option>
+            </select>
+            <button id="compare-apply-btn" class="btn-compare">对比</button>
+            <button id="compare-clear-btn" class="btn-compare-clear" style="display:none">清除</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 对比汇总卡片（仅对比模式显示） -->
+      <div id="compare-summary" class="compare-summary hidden"></div>
+
+      <!-- 产品趋势表 -->
+      <div class="table-section">
+        <div class="section-header">
+          <h2>产品趋势明细</h2>
+          <span class="product-count" id="product-count">共 0 个产品</span>
+        </div>
+        <div class="table-wrapper">
+          <table id="product-table" class="data-table">
+            <thead id="product-thead"></thead>
+            <tbody id="product-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 产品趋势图弹窗 -->
+      <div id="product-chart-modal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3 id="modal-title">产品趋势</h3>
+            <button id="modal-close" class="modal-close">✕</button>
+          </div>
+          <div id="product-trend-chart" class="chart-container"></div>
+          <div id="product-sub-chart" class="chart-container-small"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>
